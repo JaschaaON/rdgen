@@ -155,8 +155,20 @@ jobs:
         shell: bash
         timeout-minutes: 45
         run: |
-          brew install imagemagick potrace
-          echo "$(brew --prefix imagemagick)/bin" >> $GITHUB_PATH
+          if [ "$(uname -m)" = arm64 ]; then
+            brew install imagemagick potrace
+            echo "$(brew --prefix imagemagick)/bin" >> $GITHUB_PATH
+          else
+            # Homebrew hat für Intel keine fertigen Pakete mehr (Quellcode-Build dauert Stunden), conda-forge schon
+            curl -fsSL https://micro.mamba.pm/api/micromamba/osx-64/latest | tar -xj -C "$RUNNER_TEMP" bin/micromamba
+            "$RUNNER_TEMP/bin/micromamba" create -y -q -p "$RUNNER_TEMP/im" -c conda-forge imagemagick
+            brew install potrace  # hat noch ein fertiges Intel-Paket
+            # nur magick in den PATH, nicht das ganze Umfeld (sonst überdeckt es python, pkg-config usw.)
+            mkdir -p "$RUNNER_TEMP/imbin"
+            for t in magick; do printf '#!/bin/sh\nexec "%s" "$@"\n' "$RUNNER_TEMP/im/bin/$t" > "$RUNNER_TEMP/imbin/$t"; chmod +x "$RUNNER_TEMP/imbin/$t"; done
+            echo "$RUNNER_TEMP/imbin" >> $GITHUB_PATH
+            "$RUNNER_TEMP/imbin/magick" -version | head -1
+          fi
 
       - name: Update macOS Info.plist and settings
         continue-on-error: false
