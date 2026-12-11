@@ -82,6 +82,9 @@ jobs:
             }
     env:
       STATUS_URL: "${{ secrets.GENURL }}/updategh"
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_UPGRADE: "1"
+      HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: "1"
 
     steps:
       - name: Checkout Repository
@@ -150,8 +153,9 @@ jobs:
 
       - name: Install imagemagick and potrace and nasm and and
         shell: bash
+        timeout-minutes: 45
         run: |
-          brew install imagemagick potrace nasm cmake gcc wget ninja
+          brew install imagemagick potrace
           echo "$(brew --prefix imagemagick)/bin" >> $GITHUB_PATH
 
       - name: Update macOS Info.plist and settings
@@ -302,8 +306,11 @@ jobs:
           python themeColors.py
           
       - name: Install build runtime
+        timeout-minutes: 45
         run: |
-          brew install llvm create-dmg
+          brew install create-dmg
+          # Intel: Homebrew baut llvm aus dem Quellcode (Stunden), bindgen nutzt dann Xcodes libclang
+          if [ "$(uname -m)" = arm64 ]; then brew install llvm; fi
           # pkg-config is handled in a separate step, because it may be already installed by `macos-latest`(14.7.1) runner
           if command -v pkg-config &>/dev/null; then
               echo "pkg-config is already installed"
@@ -617,7 +624,7 @@ jobs:
 
       - name: Install build runtime
         run: |
-          brew install llvm create-dmg nasm cmake gcc wget ninja
+          brew install create-dmg
           # pkg-config is handled in a separate step, because it may be already installed by `macos-latest`(14.7.1) runner
           if command -v pkg-config &>/dev/null; then
               echo "pkg-config is already installed"
