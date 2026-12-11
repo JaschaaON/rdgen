@@ -197,6 +197,12 @@ jobs:
           # Update Xcode project settings
           sed -i '' -e 's/PRODUCT_NAME = "RustDesk"/PRODUCT_NAME = "${{ env.appname }}"/' ./flutter/macos/Runner.xcodeproj/project.pbxproj
           sed -i '' -e 's/PRODUCT_BUNDLE_IDENTIFIER = ".*"/PRODUCT_BUNDLE_IDENTIFIER = "com.${{ env.appname }}.app"/' ./flutter/macos/Runner.xcodeproj/project.pbxproj
+          # Upstream steht die ID ohne Anführungszeichen im pbxproj, die Zeile oben greift dann nicht: alle Clients hießen com.carriez.rustdesk
+          # und teilten sich die macOS-Freigaben (Bildschirmaufnahme usw.). Eigene, gültige ID je App setzen.
+          BID="com.$(printf '%s' '${{ env.compname }}' | tr -cd '[:alnum:]' | tr '[:upper:]' '[:lower:]').$(printf '%s' '${{ env.appname }}' | tr -cd '[:alnum:]' | tr '[:upper:]' '[:lower:]')"
+          sed -i '' -e "s/PRODUCT_BUNDLE_IDENTIFIER = com.carriez.rustdesk;/PRODUCT_BUNDLE_IDENTIFIER = $BID;/" ./flutter/macos/Runner.xcodeproj/project.pbxproj
+          grep -c "PRODUCT_BUNDLE_IDENTIFIER = $BID;" ./flutter/macos/Runner.xcodeproj/project.pbxproj
+          echo "Bundle-ID: $BID"
 
           # Update CMake settings
           if [ -f "./flutter/macos/CMakeLists.txt" ]; then
