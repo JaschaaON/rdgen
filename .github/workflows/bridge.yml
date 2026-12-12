@@ -47,6 +47,8 @@ jobs:
 
       - name: Install prerequisites
         run: |
+          # Microsoft-Paketquelle wird nicht gebraucht und lieferte zeitweise 403, was apt-get update abbrach
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
           sudo apt-get install ca-certificates -y
           sudo apt-get update -y
           sudo apt-get install -y \
